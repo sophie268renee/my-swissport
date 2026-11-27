@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172b4d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>My Swissport</title>
+<style>
+:root{--navy:#172b4d;--blue:#315b96;--bg:#f3f5f8;--card:#fff;--text:#172033;--muted:#667085;--line:#e3e8ef;--green:#16794b;--red:#b42318;--amber:#9a6700}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 16px;position:sticky;top:0;z-index:5}
+header h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#d5deeb;font-size:13px}
+main{max-width:850px;margin:auto;padding:16px 14px 90px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.stat,.panel,.shift{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 1px 2px #1018280a}
+.stat small{display:block;color:var(--muted)}.stat strong{font-size:24px;display:block;margin-top:4px}
+nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px}
+nav button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--navy);border-radius:30px;padding:10px 14px;font-weight:650}
+nav button.active{background:var(--navy);color:white;border-color:var(--navy)}
+h2{font-size:18px;margin:4px 0 13px}h3{font-size:15px;margin:0 0 8px}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cfd7e3;border-radius:9px;background:white;color:var(--text);font:inherit}
+textarea{min-height:72px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:10px;padding:12px 15px;background:var(--navy);color:white;font-weight:700;font-size:14px;cursor:pointer}
+.btn.secondary{background:#e9eef5;color:var(--navy)}.btn.danger{background:#fff0ef;color:var(--red)}.btn.small{padding:8px 10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}.money{font-weight:750}.pill{display:inline-block;border-radius:20px;padding:4px 8px;background:#edf2f8;color:#344054;font-size:11px;font-weight:700}
+.shift{margin:9px 0}.shift-top{display:flex;justify-content:space-between;gap:10px}.shift-meta{color:var(--muted);font-size:13px;margin:5px 0}.shift-foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
+.hidden{display:none!important}.notice{padding:11px 12px;background:#fff8e6;border:1px solid #f2dfaa;border-radius:10px;color:#755400;font-size:13px;margin:10px 0}
+.good{color:var(--green)}.bad{color:var(--red)}.divider{height:1px;background:var(--line);margin:14px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:20px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>My Swissport</h1><p>Personal timesheet & payroll checker</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>Recorded shifts</small><strong id="statShifts">0</strong></div>
+ <div class="stat"><small>Total hours</small><strong id="statHours">0.00</strong></div>
+ <div class="stat"><small>Estimated gross</small><strong id="statPay">$0.00</strong></div>
+ <div class="stat"><small>Rate pending</small><strong id="statPending">0.00h</strong></div>
+</section>
+<nav>
+ <button class="active" data-tab="add">Add shift</button><button data-tab="history">Shift history</button><button data-tab="payslip">Payslip check</button><button data-tab="rates">Pay rates</button><button data-tab="backup">Backup</button>
+</nav>
+
+<section id="tab-add" class="panel">
+<h2>Add Dayforce shift</h2>
+<div class="grid"><div><label for="date">Shift date</label><input id="date" type="date"></div><div><label for="role">Role</label><select id="role"><option>Guest Services Agent</option><option>Supervisor</option><option>Trainer</option></select></div></div>
+<div class="grid"><div><label for="start">Clock-in (Dayforce)</label><input id="start" type="time" value="05:00"></div><div><label for="end">Clock-out (Dayforce)</label><input id="end" type="time" value="13:00"></div></div>
+<div class="grid"><div><label for="break">Unpaid break (minutes)</label><input id="break" type="number" min="0" value="30"></div><div><label for="predawn">Pre-dawn allowance ($)</label><input id="predawn" type="number" min="0" step=".01" placeholder="Optional"></div></div>
+<label for="notes">Notes (optional)</label><textarea id="notes" placeholder="e.g. Dayforce adjustment, location, allowance details"></textarea>
+<div class="notice" id="ratePreview">Select a date and role to see the applicable rate.</div>
+<div class="actions"><button class="btn" id="saveShift">Save shift</button><button class="btn secondary" id="clearForm">Clear</button></div>
+<p class="muted">Overnight shifts are supported. If the finish time is earlier than the start time, the app treats it as the following day.</p>
+</section>
+
+<section id="tab-history" class="hidden">
+<div class="panel"><h2>All shifts worked</h2>
+<div class="grid"><div><label for="filterRole">Filter by role</label><select id="filterRole"><option value="">All roles</option><option>Guest Services Agent</option><option>Supervisor</option><option>Trainer</option></select></div><div><label for="filterMonth">Filter by month</label><input id="filterMonth" type="month"></div></div>
+<div class="actions"><button class="btn secondary" id="clearFilters">Clear filters</button><button class="btn secondary" id="exportCsv">Export shifts CSV</button></div></div>
+<div id="shiftList"></div>
+</section>
+
+<section id="tab-payslip" class="hidden">
+<div class="panel"><h2>Fortnightly payslip reconciliation</h2>
+<p class="muted">Compare your shift records with the figures on your payslip. This is a checking aid, not an official payroll calculation.</p>
+<div class="grid"><div><label for="periodStart">Pay period start</label><input id="periodStart" type="date"></div><div><label for="periodEnd">Pay period end</label><input id="periodEnd" type="date"></div></div>
+<div class="grid"><div><label for="actualHours">Payslip paid hours</label><input id="actualHours" type="number" min="0" step=".01" placeholder="e.g. 75.5"></div><div><label for="actualGross">Payslip gross earnings ($)</label><input id="actualGross" type="number" min="0" step=".01" placeholder="e.g. 2500"></div></div>
+<div class="grid"><div><label for="actualNet">Payslip net pay ($) (optional)</label><input id="actualNet" type="number" min="0" step=".01"></div><div><label for="payslipRef">Payslip reference (optional)</label><input id="payslipRef" placeholder="e.g. Pay ending date"></div></div>
+<div class="actions"><button class="btn" id="comparePay">Compare payslip</button></div>
+<div id="reconcileResult"></div>
+</div>
+<div class="panel" style="margin-top:12px"><h3>Previous comparisons</h3><div id="reconcileList" class="muted">No payslips compared yet.</div></div>
+<div class="panel" style="margin-top:12px"><h3>Discrepancy log</h3><label for="issueText">Issue / follow-up notes</label><textarea id="issueText" placeholder="Describe a possible underpayment or payroll query"></textarea><div class="grid"><div><label for="issueStatus">Status</label><select id="issueStatus"><option>To follow up</option><option>Contacted payroll</option><option>Resolved</option></select></div><div><label for="issueAmount">Amount in question ($)</label><input id="issueAmount" type="number" step=".01" min="0"></div></div><button class="btn secondary" id="saveIssue" style="margin-top:10px">Save discrepancy note</button><div id="issueList"></div></div>
+</section>
+
+<section id="tab-rates" class="hidden">
+<div class="panel"><h2>Pay rate settings</h2><p class="muted">These are the hourly rates transcribed from your payslip. Edit them if your rates change. Trainer and Supervisor Sunday rates remain unconfirmed.</p>
+<div id="rateFields"></div><div class="actions"><button class="btn" id="saveRates">Save rates</button><button class="btn secondary" id="resetRates">Reset to payslip rates</button></div>
+<div class="notice">Current starting rates: GS Agent weekday $32.39, Saturday $44.75, Sunday $59.24. Supervisor weekday $34.12, Saturday $46.93. Trainer rates and Supervisor Sunday rate are pending confirmation.</div></div>
+</section>
+
+<section id="tab-backup" class="hidden">
+<div class="panel"><h2>Backup & restore</h2><p class="muted">Your data is stored on this device in this browser. Export a backup regularly, especially before changing phones or clearing browser data.</p>
+<div class="actions"><button class="btn" id="backupBtn">Download full backup</button><label class="btn secondary" style="margin:0;cursor:pointer">Restore backup<input id="restoreFile" type="file" accept="application/json" class="hidden"></label></div>
+<div class="divider"></div><h3>Privacy & records</h3><p class="muted">This app does not connect to Dayforce or Swissport payroll. Enter the times shown in Dayforce yourself. Keep your payslips and backup files somewhere secure.</p>
+<button class="btn danger" id="deleteAll">Delete all app data</button>
+</div>
+</section>
+<footer>My Swissport · Personal record keeping · Not an official payroll system</footer>
+</main>
+<script>
+const DEFAULT_RATES={
+ "Guest Services Agent":{weekday:32.39,saturday:44.75,sunday:59.24},
+ "Supervisor":{weekday:34.12,saturday:46.93,sunday:null},
+ "Trainer":{weekday:null,saturday:null,sunday:null}
+};
+const KEY="mySwissportDataV1";
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{shifts:[],rates:structuredClone(DEFAULT_RATES),comparisons:[],issues:[]}}catch(e){return {shifts:[],rates:structuredClone(DEFAULT_RATES),comparisons:[],issues:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));renderAll()}
+function money(n){return "$"+Number(n||0).toFixed(2)}
+function rateFor(role,date){const d=new Date(date+"T12:00:00").getDay();const k=d===0?"sunday":d===6?"saturday":"weekday";return data.rates[role]?.[k]??null}
+function hoursFor(start,end,br){let [sh,sm]=start.split(":").map(Number),[eh,em]=end.split(":").map(Number);let mins=eh*60+em-(sh*60+sm);if(mins<=0)mins+=1440;return Math.max(0,mins-(+br||0))/60}
+function dayType(date){let d=new Date(date+"T12:00:00").getDay();return d===0?"Sunday":d===6?"Saturday":"Weekday"}
+function preview(){let date=document.querySelector("#date").value,role=document.querySelector("#role").value;if(!date)return;let r=rateFor(role,date);document.querySelector("#ratePreview").textContent=`${dayType(date)} · ${role} · ${r===null?"Rate pending – pay will not be estimated":"Hourly rate "+money(r)}`;}
+["date","role"].forEach(id=>document.getElementById(id).addEventListener("change",preview));
+document.querySelector("#date").value=new Date().toISOString().slice(0,10);preview();
+document.querySelector("#saveShift").onclick=()=>{let date=v("date"),role=v("role"),start=v("start"),end=v("end"),br=+v("break")||0;if(!date||!start||!end){alert("Please enter the date, clock-in and clock-out times.");return}let shift={id:crypto.randomUUID(),date,role,original:{start,end,breakMinutes:br},current:{start,end,breakMinutes:br},hours:hoursFor(start,end,br),rate:rateFor(role,date),predawn:+v("predawn")||0,notes:v("notes"),createdAt:new Date().toISOString(),history:[]};data.shifts.push(shift);save();document.querySelector("#notes").value="";document.querySelector("#predawn").value="";alert("Shift saved to this device.");};
+document.querySelector("#clearForm").onclick=()=>{["start","end","break","predawn","notes"].forEach(id=>document.getElementById(id).value=id==="break"?"30":"");};
+function v(id){return document.getElementById(id).value}
+function renderStats(){let h=data.shifts.reduce((s,x)=>s+x.hours,0),p=data.shifts.reduce((s,x)=>s+(x.rate===null?0:x.hours*x.rate)+(x.predawn||0),0),pending=data.shifts.filter(x=>x.rate===null).reduce((s,x)=>s+x.hours,0);document.querySelector("#statShifts").textContent=data.shifts.length;document.querySelector("#statHours").textContent=h.toFixed(2);document.querySelector("#statPay").textContent=money(p);document.querySelector("#statPending").textContent=pending.toFixed(2)+"h"}
+function renderHistory(){let list=document.querySelector("#shiftList"),role=v("filterRole"),month=v("filterMonth");let shifts=[...data.shifts].filter(x=>(!role||x.role===role)&&(!month||x.date.startsWith(month))).sort((a,b)=>(b.date+b.current.start).localeCompare(a.date+a.current.start));list.innerHTML=shifts.length?"":"<div class='panel muted'>No shifts match these filters.</div>";shifts.forEach(s=>{let el=document.createElement("div");el.className="shift";let rate=s.rate===null?"Rate pending":money(s.rate)+"/hr";el.innerHTML=`<div class="shift-top"><strong>${s.date} · ${dayType(s.date)}</strong><span class="pill">${esc(s.role)}</span></div><div class="shift-meta">${s.current.start} – ${s.current.end} · ${s.hours.toFixed(2)} paid hours · ${s.current.breakMinutes} min unpaid break</div><div class="shift-meta">Rate: ${rate} · Pre-dawn: ${money(s.predawn||0)}</div><div class="shift-foot"><span class="money">${s.rate===null?"Pay pending":money(s.hours*s.rate+(s.predawn||0))}</span><span class="actions" style="margin:0"><button class="btn small secondary" data-edit="${s.id}">Edit</button><button class="btn small danger" data-del="${s.id}">Delete</button></span></div>${s.history?.length?`<p class="muted">Edited ${s.history.length} time(s); original Dayforce entry retained.</p>`:""}`;list.appendChild(el)});list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>editShift(b.dataset.edit));list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this shift?")){data.shifts=data.shifts.filter(x=>x.id!==b.dataset.del);save()}})}
+function editShift(id){let s=data.shifts.find(x=>x.id===id);if(!s)return;let st=prompt("Corrected clock-in time (HH:MM)",s.current.start);if(st===null)return;let en=prompt("Corrected clock-out time (HH:MM)",s.current.end);if(en===null)return;let br=prompt("Corrected unpaid break minutes",s.current.breakMinutes);if(br===null)return;let reason=prompt("Reason for correction","Correction to Dayforce entry")||"No reason entered";s.history.push({at:new Date().toISOString(),previous:{...s.current},reason});s.current={start:st,end:en,breakMinutes:+br||0};s.hours=hoursFor(st,en,br);s.rate=rateFor(s.role,s.date);s.editedAt=new Date().toISOString();s.editReason=reason;save()}
+document.querySelector("#filterRole").onchange=renderHistory;document.querySelector("#filterMonth").onchange=renderHistory;document.querySelector("#clearFilters").onclick=()=>{vset("filterRole","");vset("filterMonth","");renderHistory()};function vset(id,x){document.getElementById(id).value=x}
+document.querySelector("#exportCsv").onclick=()=>{let rows=[["Date","Role","Original in","Original out","Current in","Current out","Break minutes","Paid hours","Hourly rate","Pre-dawn $","Notes"],...data.shifts.map(s=>[s.date,s.role,s.original.start,s.original.end,s.current.start,s.current.end,s.current.breakMinutes,s.hours,s.rate??"Pending",s.predawn,s.notes])];download("swissport-shifts.csv",rows.map(r=>r.map(csv).join(",")).join("\n"),"text/csv")};
+function csv(x){return '"'+String(x??"").replaceAll('"','""')+'"'}
+function renderRates(){let root=document.querySelector("#rateFields");root.innerHTML="";for(let role of Object.keys(DEFAULT_RATES)){let box=document.createElement("div");box.className="panel";box.style.margin="10px 0";box.innerHTML=`<h3>${role}</h3><div class="grid">${["weekday","saturday","sunday"].map(k=>`<div><label>${k[0].toUpperCase()+k.slice(1)} ($/hr)</label><input type="number" min="0" step=".01" data-role="${role}" data-kind="${k}" value="${data.rates[role][k]??""}" placeholder="Pending"></div>`).join("")}</div>`;root.appendChild(box)}}
+document.querySelector("#saveRates").onclick=()=>{document.querySelectorAll("[data-role]").forEach(i=>{data.rates[i.dataset.role][i.dataset.kind]=i.value===""?null:+i.value});data.shifts.forEach(s=>s.rate=rateFor(s.role,s.date));save();alert("Rates saved. Existing shift estimates have been updated.")};
+document.querySelector("#resetRates").onclick=()=>{if(confirm("Reset all rates to the original payslip values?")){data.rates=structuredClone(DEFAULT_RATES);save()}};
+function periodShifts(){let a=v("periodStart"),b=v("periodEnd");return data.shifts.filter(s=>(!a||s.date>=a)&&(!b||s.date<=b))}
+document.querySelector("#comparePay").onclick=()=>{let a=v("periodStart"),b=v("periodEnd"),ss=periodShifts(),hours=ss.reduce((t,s)=>t+s.hours,0),gross=ss.reduce((t,s)=>t+(s.rate===null?0:s.hours*s.rate)+(s.predawn||0),0),pending=ss.filter(s=>s.rate===null).reduce((t,s)=>t+s.hours,0),ah=+v("actualHours"),ag=+v("actualGross");if(!a||!b||!v("actualHours")||!v("actualGross")){alert("Enter the pay period, paid hours and gross earnings.");return}let comp={id:crypto.randomUUID(),a,b,hours,gross,actualHours:ah,actualGross:ag,actualNet:v("actualNet"),ref:v("payslipRef"),pending,createdAt:new Date().toISOString()};data.comparisons.unshift(comp);save();document.querySelector("#reconcileResult").innerHTML=`<div class="notice"><strong>Comparison for ${a} to ${b}</strong><p>Recorded hours: ${hours.toFixed(2)} · Payslip hours: ${ah.toFixed(2)} · Difference: <b class="${Math.abs(hours-ah)>.01?"bad":"good"}">${(hours-ah).toFixed(2)} hours</b></p><p>Estimated gross: ${money(gross)} · Payslip gross: ${money(ag)} · Difference: <b class="${Math.abs(gross-ag)>.01?"bad":"good"}">${money(gross-ag)}</b></p>${pending?`<p>${pending.toFixed(2)} hours have unconfirmed rates and are excluded from estimated gross.</p>`:""}<p>Investigate any difference before drawing conclusions; allowances, overtime, tax and adjustments may affect payslip totals.</p></div>`};
+function renderComparisons(){let root=document.querySelector("#reconcileList");root.innerHTML=data.comparisons.length?data.comparisons.map(c=>`<div class="shift"><b>${c.a} – ${c.b}</b><div class="shift-meta">Hours difference: ${(c.hours-c.actualHours).toFixed(2)} · Gross difference: ${money(c.gross-c.actualGross)}</div></div>`).join(""):"No payslips compared yet."}
+document.querySelector("#saveIssue").onclick=()=>{if(!v("issueText").trim()){alert("Add a description first.");return}data.issues.unshift({text:v("issueText"),status:v("issueStatus"),amount:+v("issueAmount")||0,date:new Date().toISOString()});save();vset("issueText","");};
+function renderIssues(){let root=document.querySelector("#issueList");root.innerHTML=data.issues.map(i=>`<div class="shift"><b>${esc(i.status)} · ${money(i.amount)}</b><div class="shift-meta">${esc(i.text)}</div></div>`).join("")||"<p class='muted'>No discrepancy notes yet.</p>"}
+function download(name,content,type){let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+document.querySelector("#backupBtn").onclick=()=>download("my-swissport-backup.json",JSON.stringify(data,null,2),"application/json");
+document.querySelector("#restoreFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.shifts)||!d.rates)throw Error();if(confirm("Restore this backup? It will replace data currently stored on this device.")){data=d;save();alert("Backup restored.")}}catch(err){alert("That backup file could not be read.")}e.target.value=""};
+document.querySelector("#deleteAll").onclick=()=>{if(confirm("Permanently delete all My Swissport data stored in this browser? Export a backup first if needed.")){data={shifts:[],rates:structuredClone(DEFAULT_RATES),comparisons:[],issues:[]};save()}};
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("main section[id^='tab-']").forEach(x=>x.classList.add("hidden"));document.querySelector("#tab-"+b.dataset.tab).classList.remove("hidden")});
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderAll(){renderStats();renderHistory();renderComparisons();renderIssues();renderRates();preview()}
+renderAll();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
